@@ -77,6 +77,14 @@
             </div>
           </div>
 
+          <!-- Ghi nhớ đăng nhập 30 ngày -->
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 0.84rem;">
+            <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); user-select: none;">
+              <input v-model="rememberLogin" type="checkbox" style="width: 16px; height: 16px; accent-color: var(--gold-primary, #d4af37); cursor: pointer;">
+              <span>Ghi nhớ đăng nhập (30 ngày)</span>
+            </label>
+          </div>
+
           <!-- Thông báo lỗi khi sai pass hoặc tài khoản bị khóa -->
           <div v-if="loginError" style="margin-bottom: 16px; padding: 10px 14px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #dc2626; font-size: 0.82rem; display: flex; align-items: flex-start; gap: 8px; text-align: left;">
             <i class="fa-solid fa-triangle-exclamation" style="font-size: 1rem; flex-shrink: 0; margin-top: 2px;"></i>
@@ -2126,6 +2134,7 @@ const isLoggedIn = ref(false);
 const loginUsername = ref('');
 const password = ref('');
 const showPassword = ref(false);
+const rememberLogin = ref(true);
 const loginLoading = ref(false);
 const loginError = ref('');
 const currentUser = ref<any>(null);
@@ -2406,7 +2415,11 @@ const agentForm = reactive({
 const agentFilterStarred = ref('all');
 const agentFilterRole = ref('all');
 
-const adminTokenCookie = useCookie<string | null>('bds_admin_token');
+const adminTokenCookie = useCookie<string | null>('bds_admin_token', {
+  maxAge: 60 * 60 * 24 * 30,
+  path: '/',
+  sameSite: 'lax',
+});
 
 // Fetch Data từ Backend SQLite
 const { data: propertiesData, refresh: refreshProps } = await useFetch('/api/properties');
@@ -2618,8 +2631,8 @@ onMounted(() => {
       }
     }
 
-    const saved = localStorage.getItem('bds_admin_session');
-    const savedUser = localStorage.getItem('bds_user_info');
+    const saved = localStorage.getItem('bds_admin_session') || sessionStorage.getItem('bds_admin_session') || adminTokenCookie.value;
+    const savedUser = localStorage.getItem('bds_user_info') || sessionStorage.getItem('bds_user_info');
     if (saved) {
       isLoggedIn.value = true;
       if (savedUser) {
@@ -2630,6 +2643,9 @@ onMounted(() => {
       if (!adminTokenCookie.value) {
         adminTokenCookie.value = saved;
       }
+    } else {
+      const rememberedUser = localStorage.getItem('bds_remember_username');
+      if (rememberedUser) loginUsername.value = rememberedUser;
     }
   }
 });
@@ -2668,8 +2684,19 @@ const handleLogin = async () => {
     if (res.success) {
       isLoggedIn.value = true;
       currentUser.value = res.user;
-      localStorage.setItem('bds_admin_session', res.token);
-      localStorage.setItem('bds_user_info', JSON.stringify(res.user));
+      if (rememberLogin.value) {
+        localStorage.setItem('bds_admin_session', res.token);
+        localStorage.setItem('bds_user_info', JSON.stringify(res.user));
+        localStorage.setItem('bds_remember_username', loginUsername.value.trim());
+        sessionStorage.removeItem('bds_admin_session');
+        sessionStorage.removeItem('bds_user_info');
+      } else {
+        sessionStorage.setItem('bds_admin_session', res.token);
+        sessionStorage.setItem('bds_user_info', JSON.stringify(res.user));
+        localStorage.removeItem('bds_admin_session');
+        localStorage.removeItem('bds_user_info');
+        localStorage.removeItem('bds_remember_username');
+      }
       adminTokenCookie.value = res.token;
       showToast(`Xin chào ${res.user.name || res.user.username}!`);
       
@@ -2718,8 +2745,10 @@ const handleLogout = () => {
   currentUser.value = null;
   localStorage.removeItem('bds_admin_session');
   localStorage.removeItem('bds_user_info');
+  sessionStorage.removeItem('bds_admin_session');
+  sessionStorage.removeItem('bds_user_info');
   adminTokenCookie.value = null;
-  loginUsername.value = '';
+  loginUsername.value = localStorage.getItem('bds_remember_username') || '';
   password.value = '';
   loginError.value = '';
   showToast('Đã đăng xuất khỏi hệ thống.');
