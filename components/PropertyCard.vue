@@ -5,6 +5,7 @@
       <img :src="property.image" :alt="property.title" class="prop-img" loading="lazy">
       <span class="prop-badge">{{ property.badge || 'Đang Bán' }}</span>
       <span class="prop-price-tag">{{ property.price }}</span>
+      <span v-if="saleAndRent" class="prop-rent-tag">Thuê {{ property.rentPrice }}</span>
     </NuxtLink>
     <div class="prop-body">
       <div class="prop-location" style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
@@ -14,6 +15,10 @@
         <span v-else-if="property.categoryId === 'du-an'" class="prop-type-pill project">
           Dự Án <span v-if="property.province || property.ward">• {{ [property.province, property.ward].filter(Boolean).join(' • ').replace(/Phường /g, 'P. ') }}</span>
         </span>
+        <span v-else-if="property.categoryId === 'cho-thue'" class="prop-type-pill rent">
+          Cho Thuê <span v-if="property.province || property.ward">• {{ [property.province, property.ward].filter(Boolean).join(' • ').replace(/Phường /g, 'P. ') }}</span>
+        </span>
+        <span v-if="saleAndRent" class="prop-type-pill rent">Bán &amp; Cho Thuê</span>
         <span><i class="fa-solid fa-location-dot"></i> {{ property.location || 'TP.HCM' }}</span>
       </div>
       <NuxtLink :to="`/bat-dong-san/${property.id}`" style="text-decoration: none;">
@@ -37,6 +42,10 @@
         <div class="prop-meta-item" v-if="unitPrice">
           <span>Đơn giá / m²</span>
           <strong class="unit-price-highlight">{{ unitPrice }}</strong>
+        </div>
+        <div class="prop-meta-item" v-else-if="property.categoryId === 'cho-thue'">
+          <span>Phòng</span>
+          <strong>{{ property.bedrooms ? property.bedrooms + ' PN' : '—' }}{{ property.bathrooms ? ' · ' + property.bathrooms + ' WC' : '' }}</strong>
         </div>
         <div class="prop-meta-item" v-else>
           <span>Pháp lý</span>
@@ -63,6 +72,7 @@
           <i class="fa-solid fa-phone"></i> Xem Nhà
         </a>
       </div>
+      <CongCuAiCanNha :property="property" compact />
     </div>
   </div>
 </template>
@@ -70,14 +80,19 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { calculatePricePerM2 } from '~/composables/usePropertyUtils';
+import { isSaleAndRent } from '~/composables/useRentUtils';
 
 const props = defineProps<{
   property: any;
 }>();
 
+// Căn vừa bán vừa cho thuê (có ghi Giá cho thuê)
+const saleAndRent = computed(() => isSaleAndRent(props.property));
+
 defineEmits(['select']);
 
 const unitPrice = computed(() => {
+  if (props.property.categoryId === 'cho-thue') return '';
   return calculatePricePerM2(props.property.priceRaw, props.property.area, props.property.price);
 });
 
@@ -110,6 +125,26 @@ const formatDate = (dateStr?: string | Date) => {
   background: rgba(59, 130, 246, 0.15);
   color: #60a5fa;
   border: 1px solid rgba(59, 130, 246, 0.35);
+}
+.prop-type-pill.rent {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+/* Giá thuê của căn vừa bán vừa cho thuê: nằm ngay trên giá bán ở góc ảnh */
+.prop-rent-tag {
+  position: absolute;
+  bottom: 52px;
+  right: 12px;
+  background: rgba(6, 78, 59, 0.88);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #a7f3d0;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
 }
 
 .unit-price-highlight {

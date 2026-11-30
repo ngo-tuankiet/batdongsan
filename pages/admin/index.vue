@@ -726,6 +726,7 @@
                     </td>
                     <td>
                       <div class="table-actions">
+                        <CongCuAiCanNha :property="p" icons />
                         <button 
                           v-if="p.categoryId === 'nha-pho'" 
                           type="button"
@@ -1531,6 +1532,12 @@
               <input v-model="propForm.rentIncome" type="text" class="admin-input" placeholder="Đang có HĐ thuê 85 Triệu/tháng">
             </div>
 
+            <div v-if="propForm.categoryId !== 'cho-thue'" class="form-col-full">
+              <label>Giá cho thuê (căn vừa bán vừa cho thuê)</label>
+              <input v-model="propForm.rentPrice" type="text" class="admin-input" placeholder="VD: 15 triệu/tháng (để trống nếu chỉ bán)">
+              <small style="display: block; margin-top: 6px; color: var(--adm-gold, #d4af37); font-size: 0.78rem; line-height: 1.45;">Có ghi giá thuê thì căn hiện ở cả trang Mua Bán và trang Cho Thuê, có nhãn "Bán & Cho Thuê" và tự tính lợi suất cho thuê.</small>
+            </div>
+
             <div class="form-col-full">
               <label>Mô tả chi tiết</label>
               <textarea v-model="propForm.description" rows="3" class="admin-textarea" placeholder="Vị trí đắc địa gần Chợ Bến Thành, tiện kinh doanh..."></textarea>
@@ -1998,6 +2005,7 @@
                 <option value="home">Trang Chủ (/)</option>
                 <option value="nha-pho">Trang Nhà Phố (/nha-pho)</option>
                 <option value="du-an">Trang Dự Án (/du-an)</option>
+                <option value="cho-thue">Trang Cho Thuê (/cho-thue)</option>
                 <option value="all">Tất cả trang</option>
               </select>
             </div>
@@ -2246,6 +2254,7 @@ const propForm = reactive({
   agentId: '',
   legal: '',
   rentIncome: '',
+  rentPrice: '',
   description: '',
 });
 
@@ -2788,6 +2797,7 @@ const openNewPropertyModal = () => {
   propForm.agentId = '';
   propForm.legal = 'Sổ hồng hoàn công đầy đủ';
   propForm.rentIncome = '';
+  propForm.rentPrice = '';
   propForm.description = '';
   showPropModal.value = true;
 };
@@ -2826,6 +2836,7 @@ const openEditPropertyModal = (p: any) => {
   propForm.agentId = p.agentId || '';
   propForm.legal = p.legal;
   propForm.rentIncome = p.rentIncome;
+  propForm.rentPrice = p.rentPrice || '';
   propForm.description = p.description;
   showPropModal.value = true;
 };

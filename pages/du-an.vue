@@ -1,19 +1,17 @@
 <template>
   <main class="specialized-page">
     <!-- BANNER VÈ BÊN TRÁI DÀNH CHO TRANG DỰ ÁN (QUẢN LÝ QUA ADMIN) -->
-    <LeftFlyerBanner 
-      v-if="currentBanner && currentBanner.isActive"
-      :imageSrc="currentBanner.imageUrl || '/images/banner-poster-vertical.png'"
-      :title="currentBanner.title || 'DỰ ÁN TIÊU BIỂU'"
-      :badgeIcon="currentBanner.badgeIcon || 'fa-gem'"
-      :btnText="currentBanner.btnText || 'Xem Dự Án Hot'"
+    <LeftFlyerBanner
+      position="left"
+      :slides="leftFlyerSlides"
       reopenLabel="Banner Dự Án"
     />
 
-    <!-- PANEL CHUYÊN VIÊN BÊN PHẢI (CỐ ĐỊNH ĐỐI XỨNG BANNER TRÁI) -->
-    <RightSpecialistFlyer 
-      :agents="agents"
-      defaultAgentId="minhduc"
+    <!-- BANNER VÈ BÊN PHẢI (GIỐNG TRANG CHỦ, QUẢN LÝ TRONG ADMIN → BANNER QUẢNG CÁO) -->
+    <LeftFlyerBanner
+      position="right"
+      :slides="rightFlyerSlides"
+      reopenLabel="Banner Dự Án"
     />
 
     <div class="container">
@@ -148,6 +146,7 @@
 <script setup lang="ts">
 const { showToast } = useToast();
 const selectedProperty = ref<any>(null);
+const { leftSlides: leftFlyerSlides, rightSlides: rightFlyerSlides } = useFlyerSlides('du-an');
 const searchKeyword = ref('');
 const filterPrice = ref('all');
 

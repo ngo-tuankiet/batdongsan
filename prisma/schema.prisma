@@ -67,6 +67,7 @@ model Property {
   direction   String?
   legal       String?
   rentIncome  String?
+  rentPrice   String?   // Giá cho thuê khi căn vừa bán vừa cho thuê, vd "15 triệu/tháng" (trống = chỉ bán)
   badge       String?   @default("Đang Bán")
   image       String
   images      String?   // JSON String
@@ -137,6 +138,21 @@ model Banner {
   position    String?  @default("left")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// TIN ĐĂNG AI ĐÃ VIẾT CHO TỪNG CĂN (nút "Viết 5 tin AI").
+model AiPostDraft {
+  id           String   @id @default(cuid())
+  propertyId   String
+  mode         String   // "ban" | "thue"
+  variants     String   // JSON: 5 phương án
+  model        String?
+  quyHoach     String?
+  quyHoachDate String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([propertyId, mode, createdAt])
 }
 
 // ==================== CÁC MODEL CHẤM CÔNG & NHÂN SỰ BẾN THÀNH ====================

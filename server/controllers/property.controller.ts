@@ -8,6 +8,8 @@ export const PropertyController = {
     if (query.category && query.category !== 'all') {
       if (query.category === 'mua-ban') {
         where.categoryId = { in: ['nha-pho', 'du-an'] };
+      } else if (query.category === 'cho-thue') {
+        where.AND = [{ OR: [{ categoryId: 'cho-thue' }, { rentPrice: { not: null } }] }];
       } else {
         where.categoryId = query.category;
       }
@@ -123,6 +125,7 @@ export const PropertyController = {
         direction: data.direction,
         legal: data.legal,
         rentIncome: data.rentIncome,
+        rentPrice: String(data.rentPrice || '').trim() || null,
         badge: data.badge || 'Đang Bán',
         image: data.image,
         images: typeof data.images === 'string' ? data.images : (Array.isArray(data.images) ? JSON.stringify(data.images) : null),
@@ -164,6 +167,7 @@ export const PropertyController = {
         direction: data.direction,
         legal: data.legal,
         rentIncome: data.rentIncome,
+        rentPrice: data.rentPrice !== undefined ? (String(data.rentPrice || '').trim() || null) : undefined,
         badge: data.badge,
         image: data.image,
         images: data.images !== undefined ? (typeof data.images === 'string' ? data.images : JSON.stringify(data.images)) : undefined,

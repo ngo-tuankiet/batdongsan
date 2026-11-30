@@ -2,22 +2,22 @@
   <main class="specialized-page">
     <!-- BANNER VÈ BÊN TRÁI (CHẠY THEO KHI LĂN CHUỘT) -->
     <LeftFlyerBanner
-      v-if="currentBanner && currentBanner.isActive"
       position="left"
-      :imageSrc="currentBanner.imageUrl || '/images/banner-poster-nhapho.jpg'"
-      :title="currentBanner.title || 'MUA BÁN BĐS'"
-      :badgeIcon="currentBanner.badgeIcon || 'fa-crown'"
-      :btnText="currentBanner.btnText || 'Xem Quỹ Căn'"
+      :slides="leftSlides"
       reopenLabel="Banner Mua Bán"
       targetId="properties-list-top"
       :intervalMs="6000"
       :scrollThreshold="0"
     />
 
-    <!-- PANEL CHUYÊN VIÊN BÊN PHẢI -->
-    <RightSpecialistFlyer
-      :agents="agents"
-      defaultAgentId="agent-nguyen-van-phu"
+    <!-- BANNER VÈ BÊN PHẢI (CHẠY THEO KHI LĂN CHUỘT) -->
+    <LeftFlyerBanner
+      position="right"
+      :slides="rightSlides"
+      reopenLabel="Banner Nổi Bật"
+      targetId="properties-list-top"
+      :intervalMs="6000"
+      :scrollThreshold="0"
     />
 
     <div class="container">
@@ -162,11 +162,7 @@ const displayLimit = ref(12);
 const selectedProperty = ref<any>(null);
 
 const { data: propsData, pending } = useFetch('/api/properties?category=mua-ban');
-const { data: agentsData } = useFetch('/api/agents');
-const { data: bannerData } = useFetch('/api/banners?page=nha-pho');
-
-const agents = computed(() => agentsData.value || []);
-const currentBanner = computed(() => (bannerData.value && bannerData.value.length > 0 ? bannerData.value[0] : null));
+const { leftSlides, rightSlides } = useFlyerSlides('nha-pho');
 
 const allSaleProperties = computed(() => {
   const list = propsData.value || [];

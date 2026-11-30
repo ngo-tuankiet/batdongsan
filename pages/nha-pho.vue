@@ -1,20 +1,18 @@
 <template>
   <main class="specialized-page">
     <!-- BANNER VÈ BÊN TRÁI DÀNH RIÊNG CHO TRANG NHÀ PHỐ (QUẢN LÝ QUA ADMIN) -->
-    <LeftFlyerBanner 
-      v-if="currentBanner && currentBanner.isActive"
-      :imageSrc="currentBanner.imageUrl || '/images/banner-poster-nhapho.jpg'"
-      :title="currentBanner.title || 'NHÀ PHỐ QUẬN 11'"
-      :badgeIcon="currentBanner.badgeIcon || 'fa-crown'"
-      :btnText="currentBanner.btnText || 'Xem Quỹ Căn'"
+    <LeftFlyerBanner
+      position="left"
+      :slides="leftFlyerSlides"
       reopenLabel="Banner Nhà Phố"
       targetId="properties-list-top"
     />
 
-    <!-- PANEL CHUYÊN VIÊN BÊN PHẢI (CỐ ĐỊNH ĐỐI XỨNG BANNER TRÁI) -->
-    <RightSpecialistFlyer 
-      :agents="agents"
-      defaultAgentId="agent-nguyen-van-phu"
+    <!-- BANNER VÈ BÊN PHẢI (GIỐNG TRANG CHỦ, QUẢN LÝ TRONG ADMIN → BANNER QUẢNG CÁO) -->
+    <LeftFlyerBanner
+      position="right"
+      :slides="rightFlyerSlides"
+      reopenLabel="Banner Dự Án"
     />
 
     <div class="container">
@@ -100,12 +98,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import LeftFlyerBanner from '~/components/LeftFlyerBanner.vue';
-import RightSpecialistFlyer from '~/components/RightSpecialistFlyer.vue';
 import PropertyCard from '~/components/PropertyCard.vue';
 import PropertyDetailModal from '~/components/PropertyDetailModal.vue';
 import ConsignmentForm from '~/components/ConsignmentForm.vue';
 
 const selectedProperty = ref<any>(null);
+const { leftSlides: leftFlyerSlides, rightSlides: rightFlyerSlides } = useFlyerSlides('nha-pho');
 const searchKeyword = ref('');
 const filterPrice = ref('all');
 
