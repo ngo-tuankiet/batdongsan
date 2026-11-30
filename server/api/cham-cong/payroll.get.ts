@@ -61,8 +61,8 @@ export default defineEventHandler(async (event) => {
     const allowance = workDays * allowancePerDay;
     // (3) Chi phí công tác: Nếu Leader đã báo số tiền cụ thể thì lấy số Leader báo; nếu chưa thì tính theo số ngày công tác * định mức ngày
     const tripPay = hasTripAdjustment ? Number(adj.tripAllowance) : tripDays * tripAllowance;
-    // (4) Chi phí khác: Chỉ tính khi Leader/Admin đã kê phí thực tế (không tự cộng khi chấm công bình thường)
-    const otherPay = hasOtherAdjustment ? Number(adj.otherAllowance) : 0;
+    // (4) Chi phí khác: Nếu Leader đã kê phí thì lấy số đã kê; nếu chưa thì >= 15 ngày công tự cộng 200.000 đ xăng xe (đồng nhất với Xuất Excel)
+    const otherPay = hasOtherAdjustment ? Number(adj.otherAllowance) : (workDays >= 15 ? 200000 : 0);
 
     const totalSalary = baseSalary + allowance + tripPay + otherPay;
 

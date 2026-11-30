@@ -116,6 +116,7 @@ export default defineEventHandler(async (event) => {
   const processedData = employees.map((emp, index) => {
     const daysData: { [dateKey: string]: number | '' } = {};
     let totalWorkDays = 0;
+    let tripDays = 0;
 
     for (const dInfo of dayCols) {
       const att = attMap.get(`${emp.id}_${dInfo.dateKey}`);
@@ -129,6 +130,7 @@ export default defineEventHandler(async (event) => {
           val = 0.5;
         } else if (att.status === 'trip' || att.isTrip) {
           val = 1;
+          tripDays += 1;
         } else if (att.checkIn || att.status === 'present' || att.status === 'late' || att.status === 'approved') {
           val = 1;
         }
@@ -139,18 +141,24 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Tiền công 50k/ ngày
+    // (1) Tiền công chuẩn 50k/ngày
     const salary = totalWorkDays * salaryPerDay;
+    // (2) Phụ cấp cố định (nếu có cấu hình > 0)
+    const allowance = totalWorkDays * (settings?.allowancePerDay ?? 0);
 
-    // Phụ cấp xăng xe 200k/ tháng (* Trên 15 ngày phụ cấp xăng xe)
+    // (3) Chi phí công tác & (4) Chi phí khác / xăng xe 200k (>= 15 ngày) - đồng nhất với Bảng Lương Web
     const adj = adjMap.get(emp.id);
-    let fuelAllowance = 0;
+    const hasTripAdj = adj && adj.tripAllowance !== null && adj.tripAllowance !== undefined;
+    const tripPay = hasTripAdj ? Number(adj.tripAllowance) : tripDays * (settings?.tripAllowance ?? 50000);
+
+    let otherPay = 0;
     if (adj && adj.otherAllowance !== null && adj.otherAllowance !== undefined) {
-      fuelAllowance = Number(adj.otherAllowance);
+      otherPay = Number(adj.otherAllowance);
     } else if (totalWorkDays >= 15) {
-      fuelAllowance = 200000;
+      otherPay = 200000;
     }
 
+    const fuelAllowance = allowance + tripPay + otherPay;
     const totalPay = salary + fuelAllowance;
 
     return {
