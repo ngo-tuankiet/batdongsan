@@ -11,7 +11,7 @@ export default defineEventHandler(async () => {
         id: 'default',
         companyName: 'Công Ty Bến Thành',
         salaryPerDay: 50000,
-        allowancePerDay: 50000,
+        allowancePerDay: 0,
         tripAllowance: 50000,
         otherAllowance: 0,
         otherAllowanceNote: 'Phụ cấp xăng xe, điện thoại, hỗ trợ công việc',

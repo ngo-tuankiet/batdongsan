@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   });
 
   const salaryPerDay = settings?.salaryPerDay ?? 50000;
-  const allowancePerDay = settings?.allowancePerDay ?? 50000;
+  const allowancePerDay = settings?.allowancePerDay ?? 0;
   const tripAllowance = settings?.tripAllowance ?? 50000;
   const otherAllowance = settings?.otherAllowance ?? 0;
   const otherAllowanceNote = settings?.otherAllowanceNote ?? 'Phụ cấp khác';
@@ -61,8 +61,8 @@ export default defineEventHandler(async (event) => {
     const allowance = workDays * allowancePerDay;
     // (3) Chi phí công tác: Nếu Leader đã báo số tiền cụ thể thì lấy số Leader báo; nếu chưa thì tính theo số ngày công tác * định mức ngày
     const tripPay = hasTripAdjustment ? Number(adj.tripAllowance) : tripDays * tripAllowance;
-    // (4) Chi phí khác: Nếu Leader đã báo số tiền thì lấy số Leader báo; nếu chưa thì lấy định mức mặc định nếu có làm việc
-    const otherPay = hasOtherAdjustment ? Number(adj.otherAllowance) : (workDays > 0 ? otherAllowance : 0);
+    // (4) Chi phí khác: Chỉ tính khi Leader/Admin đã kê phí thực tế (không tự cộng khi chấm công bình thường)
+    const otherPay = hasOtherAdjustment ? Number(adj.otherAllowance) : 0;
 
     const totalSalary = baseSalary + allowance + tripPay + otherPay;
 
