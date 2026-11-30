@@ -25,7 +25,7 @@
           <nav class="detail-breadcrumbs">
             <NuxtLink to="/" class="bc-link"><i class="fa-solid fa-house"></i> Trang Chủ</NuxtLink>
             <span class="bc-sep">/</span>
-            <span class="bc-cat">{{ property.categoryId === 'nha-pho' ? 'Nhà Phố' : 'Dự Án' }}</span>
+            <span class="bc-cat">{{ property.categoryId === 'nha-pho' ? 'Nhà Phố' : property.categoryId === 'cho-thue' ? 'Cho Thuê' : 'Dự Án' }}</span>
             <span v-if="property.ward" class="bc-sep">/</span>
             <span v-if="property.ward" class="bc-ward">{{ property.ward }}</span>
             <span class="bc-sep">/</span>
@@ -48,10 +48,14 @@
             <span class="prop-badge" style="position: static; font-size: 0.82rem;">{{ property.badge || 'Đang Bán' }}</span>
             <span v-if="property.categoryId === 'nha-pho'" class="prop-type-pill house" style="font-size: 0.82rem; padding: 3px 10px;">
               Nhà Phố <span v-if="property.province || property.ward">• {{ [property.province, property.ward].filter(Boolean).join(' • ') }}</span>
-            </span> 
+            </span>
+            <span v-else-if="property.categoryId === 'cho-thue'" class="prop-type-pill rent" style="font-size: 0.82rem; padding: 3px 10px;">
+              Cho Thuê <span v-if="property.province || property.ward">• {{ [property.province, property.ward].filter(Boolean).join(' • ') }}</span>
+            </span>
             <span v-else class="prop-type-pill project" style="font-size: 0.82rem; padding: 3px 10px;">
               Dự Án Cao Cấp <span v-if="property.province || property.ward">• {{ [property.province, property.ward].filter(Boolean).join(' • ') }}</span>
             </span>
+            <span v-if="saleAndRent" class="prop-type-pill rent" style="font-size: 0.82rem; padding: 3px 10px;">Bán &amp; Cho Thuê</span>
             <span class="prop-code-badge">MÃ: {{ property.id }}</span>
             <span v-if="property.createdAt" class="prop-date-badge" style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: var(--text-muted); background: rgba(255, 255, 255, 0.05); padding: 3px 10px; border-radius: 4px; border: 1px solid var(--border-color);">
               <i class="fa-regular fa-calendar-days" style="color: var(--gold-primary);"></i> Ngày đăng: {{ formatDate(property.createdAt) }}
@@ -66,7 +70,7 @@
               <span>{{ property.location }}</span>
             </div>
             <div class="meta-price-box">
-              <span class="price-label">Giá chuyển nhượng:</span>
+              <span class="price-label">{{ property.categoryId === 'cho-thue' ? 'Giá thuê:' : 'Giá chuyển nhượng:' }}</span>
               <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;">
                 <span class="price-val">{{ property.price }}</span>
                 <span v-if="unitPrice" class="unit-price-badge">
@@ -74,8 +78,19 @@
                 </span>
               </div>
             </div>
+            <!-- Căn vừa bán vừa cho thuê: giá thuê + lợi suất cho thuê ước tính -->
+            <div v-if="saleAndRent" class="meta-price-box">
+              <span class="price-label">Giá cho thuê:</span>
+              <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+                <span class="price-val rent-price-val">{{ property.rentPrice }}</span>
+                <span v-if="rentYield" class="unit-price-badge" title="Giá thuê × 12 tháng ÷ giá bán, chỉ để tham khảo">
+                  <i class="fa-solid fa-chart-line"></i> Lợi suất cho thuê ≈ {{ rentYield }}%/năm
+                </span>
+              </div>
+            </div>
           </div>
         </div>
+        <CongCuAiCanNha :property="property" />
 
         <!-- 3. Grid: Left (Gallery + Content + Map) & Right (Sticky Agent Card) -->
         <div class="detail-main-layout">
@@ -340,6 +355,7 @@
 
 <script setup lang="ts">
 import { calculatePricePerM2 } from '~/composables/usePropertyUtils';
+import { isSaleAndRent, rentYieldPercent } from '~/composables/useRentUtils';
 
 const route = useRoute();
 const id = route.params.id as string;
@@ -348,8 +364,12 @@ const { showToast } = useToast();
 const { data: propertyData, pending } = await useFetch<any>(`/api/properties/${id}`);
 const property = computed(() => propertyData.value);
 
+// Căn vừa bán vừa cho thuê
+const saleAndRent = computed(() => isSaleAndRent(property.value));
+const rentYield = computed(() => rentYieldPercent(property.value));
+
 const unitPrice = computed(() => {
-  if (!property.value) return '';
+  if (!property.value || property.value.categoryId === 'cho-thue') return '';
   return calculatePricePerM2(property.value.priceRaw, property.value.area, property.value.price);
 });
 
@@ -922,5 +942,14 @@ useHead(() => {
   background: rgba(59, 130, 246, 0.15);
   color: #60a5fa;
   border: 1px solid rgba(59, 130, 246, 0.35);
+}
+.prop-type-pill.rent {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.rent-price-val {
+  color: #10b981;
+  font-size: 1.45rem;
 }
 </style>
