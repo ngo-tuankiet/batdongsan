@@ -1,18 +1,20 @@
 <template>
   <main>
-    <!-- BANNER VÈ BÊN TRÁI CHUYỂN ĐỘNG 2.5S / ẢNH (CHỈ HIỆN KHI CUỘN XUỐNG KHU VỰC BĐS) -->
+    <!-- BANNER VÈ BÊN TRÁI CHUYỂN ĐỘNG CHẬM 6S / ẢNH (CHỈ HIỆN KHI CUỘN XUỐNG PHẦN NỘI DUNG TRẮNG) -->
     <LeftFlyerBanner 
       position="left"
       :slides="homepageLeftFlyerSlides"
       reopenLabel="Banner Dự Án Hot"
+      :intervalMs="6000"
       :scrollThreshold="320"
     />
 
-    <!-- BANNER VÈ BÊN PHẢI (Y CHANG BÊN TRÁI, QUẢN LÝ RIÊNG TRONG ADMIN) -->
+    <!-- BANNER VÈ BÊN PHẢI (ĐỐI XỨNG BÊN TRÁI, CHỈ HIỆN KHI CUỘN XUỐNG PHẦN NỘI DUNG TRẮNG) -->
     <LeftFlyerBanner 
       position="right"
       :slides="homepageRightFlyerSlides"
       reopenLabel="Banner Khuyến Mãi"
+      :intervalMs="6000"
       :scrollThreshold="320"
     />
 

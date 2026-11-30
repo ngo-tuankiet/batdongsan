@@ -604,6 +604,7 @@
                     <option value="all">Tất cả loại ({{ properties.length }})</option>
                     <option value="nha-pho">Nhà Phố ({{ properties.filter(p => p.categoryId === 'nha-pho').length }})</option>
                     <option value="du-an">Dự Án ({{ properties.filter(p => p.categoryId === 'du-an').length }})</option>
+                    <option value="cho-thue">Cho Thuê ({{ properties.filter(p => p.categoryId === 'cho-thue').length }})</option>
                   </select>
                 </div>
 
@@ -701,6 +702,12 @@
                       </div>
                       <div v-else-if="p.categoryId === 'du-an'" class="cat-pill du-an">
                         <span>Dự Án</span>
+                        <small class="ward-text">
+                          <i class="fa-solid fa-map-pin"></i> {{ [p.province, p.ward].filter(Boolean).join(' • ') || 'Chưa gán' }}
+                        </small>
+                      </div>
+                      <div v-else-if="p.categoryId === 'cho-thue'" class="cat-pill du-an">
+                        <span>Cho Thuê</span>
                         <small class="ward-text">
                           <i class="fa-solid fa-map-pin"></i> {{ [p.province, p.ward].filter(Boolean).join(' • ') || 'Chưa gán' }}
                         </small>
@@ -1303,8 +1310,9 @@
             <div>
               <label>Phân loại danh mục *</label>
               <select v-model="propForm.categoryId" class="admin-select">
-                <option value="nha-pho">Nhà Phố</option>
-                <option value="du-an">Dự Án</option>
+                <option value="nha-pho">Mua Bán - Nhà Phố</option>
+                <option value="du-an">Mua Bán - Dự Án</option>
+                <option value="cho-thue">Cho Thuê</option>
               </select>
             </div>
 

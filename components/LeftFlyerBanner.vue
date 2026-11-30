@@ -5,6 +5,7 @@
       <aside 
         v-if="isOpen && isScrolledPast" 
         :class="['vertical-flyer', position === 'right' ? 'vertical-right-flyer' : 'vertical-left-flyer']" 
+        :style="{ transform: `translateY(${scrollOffsetY}px)` }"
         role="complementary" 
         :aria-label="currentSlide.title"
         @mouseenter="pauseRotation"
@@ -135,19 +136,31 @@ const props = withDefaults(defineProps<{
   btnText: 'Xem Quỹ Căn',
   reopenLabel: 'Banner Hot',
   targetId: 'properties-list',
-  intervalMs: 2500, // 2.5 seconds per slide
+  intervalMs: 6000, // 6 seconds per slide (chuyển hình chậm, mượt mà)
   scrollThreshold: 0,
 });
 
 const isOpen = ref(true);
 const isScrolledPast = ref(props.scrollThreshold === 0);
 const currentSlideIndex = ref(0);
+const scrollOffsetY = ref(0);
 let rotationTimer: any = null;
+let lastScrollY = 0;
+let scrollResetTimer: any = null;
 
 const handleScroll = () => {
-  if (props.scrollThreshold > 0 && import.meta.client) {
-    isScrolledPast.value = window.scrollY >= props.scrollThreshold;
+  if (!import.meta.client) return;
+  const y = window.scrollY;
+  if (props.scrollThreshold > 0) {
+    isScrolledPast.value = y >= props.scrollThreshold;
   }
+  const delta = Math.max(-28, Math.min(28, (y - lastScrollY) * 0.45));
+  scrollOffsetY.value = -delta;
+  if (scrollResetTimer) clearTimeout(scrollResetTimer);
+  scrollResetTimer = setTimeout(() => {
+    scrollOffsetY.value = 0;
+  }, 140);
+  lastScrollY = y;
 };
 
 const activeSlides = computed<FlyerSlide[]>(() => {
@@ -219,14 +232,18 @@ const handleFlyerClick = () => {
 
 onMounted(() => {
   startRotation();
-  if (props.scrollThreshold > 0 && import.meta.client) {
-    handleScroll();
+  if (import.meta.client) {
+    lastScrollY = window.scrollY;
+    if (props.scrollThreshold > 0) {
+      isScrolledPast.value = window.scrollY >= props.scrollThreshold;
+    }
     window.addEventListener('scroll', handleScroll, { passive: true });
   }
 });
 
 onUnmounted(() => {
   pauseRotation();
+  if (scrollResetTimer) clearTimeout(scrollResetTimer);
   if (import.meta.client) {
     window.removeEventListener('scroll', handleScroll);
   }
@@ -240,18 +257,18 @@ onUnmounted(() => {
   z-index: 99998;
 }
 
-/* KHUNG BANNER VÈ CHUNG */
+/* KHUNG BANNER VÈ CHUNG (CỐ ĐỊNH CHẠY THEO KHI LĂN CHUỘT) */
 .vertical-flyer {
   position: fixed;
-  top: 80px;
-  width: 220px;
+  top: 105px;
+  width: 175px;
   z-index: 99998;
   border-radius: 12px;
-  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8), 0 0 25px rgba(212, 175, 55, 0.35);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 20px rgba(212, 175, 55, 0.32);
   border: 2px solid var(--gold-primary, #dfb76c);
   background: #070e1b;
   overflow: hidden;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 }
 
 /* VỊ TRÍ CỐ ĐỊNH BÊN MÉP TRÁI */
@@ -304,10 +321,10 @@ onUnmounted(() => {
 }
 
 .flyer-badge-title {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 900;
   color: var(--gold-primary, #dfb76c);
-  letter-spacing: 0.6px;
+  letter-spacing: 0.4px;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -315,7 +332,7 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 150px;
+  max-width: 112px;
 }
 
 /* NÚT TẮT BANNER (X) */
@@ -363,18 +380,12 @@ onUnmounted(() => {
   background: #000;
 }
 
-/* VIỆC 1: BANNER BÊN TRÁI MÀN HÌNH THÌ DÀI THÊM XÍU NỮA */
-.vertical-left-flyer .flyer-image-stage {
-  height: 780px;
-  max-height: calc(100vh - 85px);
-  min-height: 700px;
-}
-
-/* VIỆC 2: BANNER BÊN PHẢI MÀN HÌNH THÌ NGẮN LẠI */
+/* KÍCH THƯỚC KHUNG ẢNH DÀI VỪA PHẦN TRẮNG 2 BÊN TRÁI & PHẢI */
+.vertical-left-flyer .flyer-image-stage,
 .vertical-right-flyer .flyer-image-stage {
-  height: 500px;
-  max-height: calc(100vh - 250px);
-  min-height: 420px;
+  height: 520px;
+  max-height: calc(100vh - 200px);
+  min-height: 380px;
 }
 
 .flyer-img {
@@ -576,7 +587,7 @@ onUnmounted(() => {
 
 .flyer-slide-crossfade-enter-active,
 .flyer-slide-crossfade-leave-active {
-  transition: opacity 0.45s ease;
+  transition: opacity 0.9s ease;
 }
 
 .flyer-slide-crossfade-enter-from,
@@ -584,25 +595,22 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-/* RESPONSIVE: Ẩn trên màn hình hẹp để không che chữ */
-@media (max-width: 1200px) {
+/* RESPONSIVE: Thu gọn nhẹ trên màn hình hẹp để không che chữ */
+@media (max-width: 1280px) {
   .vertical-left-flyer {
-    width: 160px;
-    top: 90px;
+    width: 155px;
+    top: 95px;
     left: 8px;
   }
   .vertical-right-flyer {
-    width: 160px;
-    top: 90px;
+    width: 155px;
+    top: 95px;
     right: 8px;
   }
-  .vertical-left-flyer .flyer-image-stage {
-    height: 600px;
-    min-height: 530px;
-  }
+  .vertical-left-flyer .flyer-image-stage,
   .vertical-right-flyer .flyer-image-stage {
-    height: 420px;
-    min-height: 360px;
+    height: 440px;
+    min-height: 340px;
   }
 }
 

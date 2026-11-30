@@ -18,9 +18,9 @@
 
           <div>
             <h4 style="color: var(--gold-primary); margin-bottom: 12px; font-size: 1rem;">DANH MỤC TRỌNG TÂM</h4>
-            <p style="margin-bottom: 6px;"><NuxtLink to="/nha-pho">Nhà phố quận 11</NuxtLink></p>
-            <p style="margin-bottom: 6px;"><NuxtLink to="/du-an">Dự án Vinhome Hóc Môn</NuxtLink></p>
-            <p style="margin-bottom: 6px;"><NuxtLink to="/du-an">Dự án Vinhome Cần Giờ</NuxtLink></p>
+            <p style="margin-bottom: 6px;"><NuxtLink to="/mua-ban?type=nha-pho">Mua Bán Nhà Phố Quận 11</NuxtLink></p>
+            <p style="margin-bottom: 6px;"><NuxtLink to="/mua-ban?type=du-an">Mua Bán Dự Án Vinhomes</NuxtLink></p>
+            <p style="margin-bottom: 6px;"><NuxtLink to="/cho-thue">Nhà Phố &amp; Căn Hộ Cho Thuê</NuxtLink></p>
           </div>
 
           <div>

@@ -6,7 +6,11 @@ export const PropertyController = {
     const where: any = {};
 
     if (query.category && query.category !== 'all') {
-      where.categoryId = query.category;
+      if (query.category === 'mua-ban') {
+        where.categoryId = { in: ['nha-pho', 'du-an'] };
+      } else {
+        where.categoryId = query.category;
+      }
     }
 
     if (query.province && query.province !== 'all') {
@@ -92,11 +96,20 @@ export const PropertyController = {
   // POST /api/properties
   async createProperty(data: any) {
     const id = data.id || `BT-${Date.now().toString().slice(-4)}`;
+    const catId = data.categoryId || data.category || 'nha-pho';
+    if (catId) {
+      const catNames: Record<string, string> = { 'nha-pho': 'Nhà Phố', 'du-an': 'Dự Án', 'cho-thue': 'Cho Thuê' };
+      await prisma.category.upsert({
+        where: { id: catId },
+        update: {},
+        create: { id: catId, name: catNames[catId] || catId },
+      });
+    }
     return await prisma.property.create({
       data: {
         id,
         title: data.title,
-        categoryId: data.categoryId || data.category,
+        categoryId: catId,
         province: data.province || 'TP. Hồ Chí Minh',
         ward: data.ward || null,
         price: data.price,
@@ -124,11 +137,20 @@ export const PropertyController = {
 
   // PUT /api/properties/:id
   async updateProperty(id: string, data: any) {
+    const catId = data.categoryId || data.category;
+    if (catId) {
+      const catNames: Record<string, string> = { 'nha-pho': 'Nhà Phố', 'du-an': 'Dự Án', 'cho-thue': 'Cho Thuê' };
+      await prisma.category.upsert({
+        where: { id: catId },
+        update: {},
+        create: { id: catId, name: catNames[catId] || catId },
+      });
+    }
     return await prisma.property.update({
       where: { id },
       data: {
         title: data.title,
-        categoryId: data.categoryId || data.category,
+        categoryId: catId,
         province: data.province !== undefined ? data.province : undefined,
         ward: data.ward !== undefined ? data.ward : undefined,
         price: data.price,
