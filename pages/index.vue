@@ -229,34 +229,6 @@
       </div>
     </section>
 
-    <!-- AGENTS & TEAM DIRECTORY -->
-    <section id="team" class="team-section">
-      <div class="container">
-        <div class="section-header">
-          <h2 class="section-title">Đội Ngũ Hỗ Trợ Tư Vấn</h2>
-          <p class="section-desc">
-            Mỗi chuyên viên đều sở hữu hồ sơ năng lực và trang cá nhân riêng biệt, am hiểu sâu từng ngõ ngách và phân khúc cụ thể để phục vụ quý khách tốt nhất.
-          </p>
-        </div>
-
-        <div class="team-grid">
-          <AgentCard 
-            v-for="agent in agents" 
-            :key="agent.id" 
-            :agent="agent" 
-          />
-        </div>
-
-        <!-- Nút Xem Tất Cả Chuyên Viên -->
-        <div style="text-align: center; margin-top: 36px;">
-          <NuxtLink to="/doi-ngu-chuyen-vien" class="btn btn-gold" style="padding: 13px 32px; font-size: 0.95rem; font-weight: 700;">
-            <i class="fa-solid fa-users"></i> Xem Toàn Bộ Đội Ngũ Hỗ Trợ Tư Vấn ({{ totalAgentsCount }}+ Chuyên Gia)
-            <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>
-          </NuxtLink>
-        </div>
-      </div>
-    </section>
-
     <!-- CONSIGNMENT -->
     <ConsignmentForm />
 
