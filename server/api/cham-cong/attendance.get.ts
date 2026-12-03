@@ -1,6 +1,8 @@
 import { prisma } from '../../utils/prisma';
+import { getAuthActor } from '../../utils/auth';
 
 export default defineEventHandler(async (event) => {
+  const actor = await getAuthActor(event);
   const query = getQuery(event);
   const date = query.date as string | undefined;
   const month = query.month as string | undefined;
@@ -13,7 +15,10 @@ export default defineEventHandler(async (event) => {
   } else if (month) {
     where.date = { startsWith: month }; // 'YYYY-MM'
   }
-  if (userId && userId !== 'all') {
+  // Chỉ Admin mới được xem điểm danh của toàn bộ nhân viên; nhân viên thường chỉ xem của chính mình
+  if (actor.role !== 'admin') {
+    where.userId = actor.id;
+  } else if (userId && userId !== 'all') {
     where.userId = userId;
   }
   if (officeId && officeId !== 'all') {

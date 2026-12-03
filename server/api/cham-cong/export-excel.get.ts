@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { prisma } from '../../utils/prisma';
+import { requireStrictAdmin } from '../../utils/auth';
 import path from 'path';
 import fs from 'fs';
 
@@ -9,6 +10,7 @@ function formatVNDate(dStr: string) {
 }
 
 export default defineEventHandler(async (event) => {
+  await requireStrictAdmin(event);
   const query = getQuery(event);
   const now = new Date();
   const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;

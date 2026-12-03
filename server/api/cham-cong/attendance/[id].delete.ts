@@ -1,6 +1,8 @@
 import { prisma } from '../../../utils/prisma';
+import { requireStrictAdmin } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
+  await requireStrictAdmin(event);
   const id = getRouterParam(event, 'id');
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Thiếu ID chấm công.' });
 

@@ -311,8 +311,9 @@
                 </div>
               </button>
 
-              <!-- Mục 2: Thống kê điểm danh (Tách riêng cho theo dõi & xem báo cáo) -->
+              <!-- Mục 2: Thống kê điểm danh (Chỉ Admin mới có quyền xem & quản lý) -->
               <button 
+                v-if="currentUser?.role === 'admin'"
                 class="nav-item" 
                 :class="{ active: activeTab === 'attendance' }"
                 @click="switchTab('attendance')"
@@ -1260,8 +1261,8 @@
             <AdminCheckinTab :current-user="currentUser" @navigate-tab="switchTab" />
           </div>
 
-          <!-- ==================== TAB THỐNG KÊ ĐIỂM DANH (TÁCH RIÊNG) ==================== -->
-          <div v-if="activeTab === 'attendance'" class="tab-pane">
+          <!-- ==================== TAB THỐNG KÊ ĐIỂM DANH (ADMIN ONLY) ==================== -->
+          <div v-if="activeTab === 'attendance' && currentUser?.role === 'admin'" class="tab-pane">
             <AdminAttendanceTab />
           </div>
 
@@ -2643,6 +2644,9 @@ onMounted(() => {
       if (!adminTokenCookie.value) {
         adminTokenCookie.value = saved;
       }
+      if (!canAccessTab(activeTab.value)) {
+        switchTab('checkin');
+      }
     } else {
       const rememberedUser = localStorage.getItem('bds_remember_username');
       if (rememberedUser) loginUsername.value = rememberedUser;
@@ -2650,14 +2654,22 @@ onMounted(() => {
   }
 });
 
+const ADMIN_ONLY_TABS: AdminTabType[] = ['attendance', 'agents', 'salary_settings', 'offices'];
+
+const canAccessTab = (tab: AdminTabType) => {
+  if (!ADMIN_ONLY_TABS.includes(tab)) return true;
+  return currentUser.value?.role === 'admin';
+};
+
 const switchTab = (tab: AdminTabType) => {
-  activeTab.value = tab;
+  const safeTab: AdminTabType = canAccessTab(tab) ? tab : 'checkin';
+  activeTab.value = safeTab;
   mobileSidebarOpen.value = false;
   if (process.client) {
-    localStorage.setItem('bds_admin_active_tab', tab);
-    localStorage.setItem('bds_admin_current_tab', tab);
+    localStorage.setItem('bds_admin_active_tab', safeTab);
+    localStorage.setItem('bds_admin_current_tab', safeTab);
     // Cập nhật cả 2 query param tab & currentTab để tương thích mọi nơi
-    const newQuery = { ...route.query, tab, currentTab: tab };
+    const newQuery = { ...route.query, tab: safeTab, currentTab: safeTab };
     router.replace({ query: newQuery }).catch(() => {});
   }
 };
@@ -2666,7 +2678,11 @@ const switchTab = (tab: AdminTabType) => {
 watch(() => [route.query.tab, route.query.currentTab], () => {
   const q = getTabFromQuery();
   if (q && q !== activeTab.value) {
-    activeTab.value = q;
+    if (canAccessTab(q)) {
+      activeTab.value = q;
+    } else if (isLoggedIn.value) {
+      switchTab('checkin');
+    }
   }
 });
 
