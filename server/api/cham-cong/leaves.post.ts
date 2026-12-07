@@ -1,6 +1,9 @@
 import { prisma } from '../../utils/prisma';
+import { getAuthActor } from '../../utils/auth';
 
 export default defineEventHandler(async (event) => {
+  // Phải đăng nhập (tài khoản bị khóa hoặc đã xóa cũng không dùng được).
+  await getAuthActor(event);
   const body = await readBody(event);
 
   if (!body.userId || !body.fromDate || !body.reason) {

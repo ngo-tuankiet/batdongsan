@@ -231,6 +231,9 @@ model Attendance {
   status       String    @default("present") // "present", "late", "trip", "leave"
   isLate       Boolean   @default(false)
   lateMinutes  Int       @default(0)
+  checkIn2     String?   // Giờ vào buổi chiều (ban làm 2 buổi, vd Ban Chứng Khoán). Vẫn tính 1 ngày công
+  isLate2      Boolean   @default(false)
+  lateMinutes2 Int       @default(0)
   isTrip       Boolean   @default(false)
   tripReason   String?
   note         String?

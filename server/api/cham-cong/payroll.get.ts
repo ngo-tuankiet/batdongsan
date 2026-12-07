@@ -1,6 +1,10 @@
 import { prisma } from '../../utils/prisma';
+import { getAuthActor } from '../../utils/auth';
 
 export default defineEventHandler(async (event) => {
+  // Phải đăng nhập. Admin và Quản Lý xem cả bảng lương; nhân viên chỉ nhận phiếu lương của mình.
+  const actor = await getAuthActor(event);
+  const xemCaBang = actor.role === 'admin' || actor.role === 'manager';
   const query = getQuery(event);
   const now = new Date();
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -19,6 +23,7 @@ export default defineEventHandler(async (event) => {
 
   // 2. Get all active agents/employees
   const employees = await prisma.agent.findMany({
+    where: xemCaBang ? undefined : { id: actor.id },
     orderBy: { createdAt: 'asc' },
   });
 
@@ -46,8 +51,8 @@ export default defineEventHandler(async (event) => {
     const workDays = userAtts.filter((a) => a.status === 'present' || a.status === 'late' || a.status === 'trip').length;
     // Số ngày đi công tác ghi nhận qua hệ thống điểm danh
     const tripDays = userAtts.filter((a) => a.isTrip || a.status === 'trip').length;
-    // Số lần đi trễ
-    const lateDays = userAtts.filter((a) => a.isLate || a.status === 'late').length;
+    // Số lần đi trễ (ban làm 2 buổi: trễ buổi chiều tính thêm 1 lần)
+    const lateDays = userAtts.reduce((n, a) => n + ((a.isLate || a.status === 'late') ? 1 : 0) + (a.isLate2 ? 1 : 0), 0);
 
     // Khoản điều chỉnh thực tế do Leader báo lại (nếu có)
     const adj = adjMap.get(emp.id);

@@ -1,8 +1,9 @@
 import { prisma } from '../../utils/prisma';
-import { requireAdminAuth } from '../../utils/auth';
+import { requireStrictAdmin } from '../../utils/auth';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  // Chỉ tài khoản quyền Admin (trên giao diện, mục này chỉ Admin mở được).
+  await requireStrictAdmin(event);
   const body = await readBody(event);
 
   const updated = await prisma.salarySetting.upsert({

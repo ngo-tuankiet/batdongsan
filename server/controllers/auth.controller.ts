@@ -1,10 +1,25 @@
 import { prisma } from '../utils/prisma';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { generateAdminToken } from '../utils/auth';
+import { generateAdminToken, laGiaTriDaLo, soSanhAnToan } from '../utils/auth';
 
 const LEGACY_SALT = 'bds_benthanh_secure_salt_2026';
-const LEGACY_ADMIN_PBKDF2_HASH = 'bc67579b2514a4d4bf4fc3e854a7b5c4c89b4497776c005713013f145361f928540b32be56605fff72ebef9a2d27e66cc984b416cf78615d881228a345fde1e9';
+
+// Mật khẩu tài khoản "admin" chỉ lấy từ biến môi trường ADMIN_PASSWORD (file .env), không còn mật khẩu ghi sẵn trong code.
+// Chưa đặt hoặc là giá trị đã lộ: tắt đăng nhập "admin" bằng mật khẩu này. Tài khoản nhân sự vẫn đăng nhập bình thường.
+let daCanhBaoMatKhauAdmin = false;
+function layMatKhauAdmin(): string {
+  const mk = process.env.ADMIN_PASSWORD || '';
+  if (mk && !laGiaTriDaLo(mk)) return mk;
+  if (!daCanhBaoMatKhauAdmin) {
+    daCanhBaoMatKhauAdmin = true;
+    console.warn(
+      '[bao-mat] ADMIN_PASSWORD chưa đặt hoặc là giá trị mẫu/đã lộ, nên tài khoản "admin" không đăng nhập được bằng mật khẩu chung. ' +
+      'Hãy đặt ADMIN_PASSWORD mới trong .env rồi khởi động lại web.'
+    );
+  }
+  return '';
+}
 
 export function hashPassword(pwd: string): string {
   return bcrypt.hashSync(pwd, 10);
@@ -45,14 +60,10 @@ export const AuthController = {
     }
 
     const username = rawUsername || 'admin';
-    const envAdminPass = process.env.ADMIN_PASSWORD || 'Kiet1234@';
-
-    // 1. KIỂM TRA TÀI KHOẢN ADMIN MẶC ĐỊNH
+    // 1. KIỂM TRA TÀI KHOẢN ADMIN MẶC ĐỊNH (chỉ bằng ADMIN_PASSWORD trong .env)
     if (username.toLowerCase() === 'admin') {
-      const isSuperAdminPass = 
-        password === envAdminPass || 
-        password === 'admin123' ||
-        verifyPassword(password, LEGACY_ADMIN_PBKDF2_HASH);
+      const envAdminPass = layMatKhauAdmin();
+      const isSuperAdminPass = !!envAdminPass && soSanhAnToan(password, envAdminPass);
 
       if (isSuperAdminPass) {
         return {
@@ -133,7 +144,14 @@ export const AuthController = {
       where: { username },
     });
 
-    if (user && verifyPassword(password, user.password)) {
+    // Bảng User cũ được tạo bằng prisma/seed.js hoặc scratch/update_admin_pass.cjs với mật khẩu công khai trong repo,
+    // và đăng nhập ở đây được quyền Admin, nên chặn các mật khẩu đã lộ.
+    const userPassOk = !!user && verifyPassword(password, user.password);
+    if (userPassOk && laGiaTriDaLo(password)) {
+      console.warn(`[bao-mat] Đã chặn đăng nhập tài khoản cũ "${user!.username}" (bảng User) bằng mật khẩu đã lộ trong repo.`);
+    }
+
+    if (user && userPassOk && !laGiaTriDaLo(password)) {
       if (user.password && !user.password.startsWith('$2')) {
         prisma.user.update({
           where: { id: user.id },

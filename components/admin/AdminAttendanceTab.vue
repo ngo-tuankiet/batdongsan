@@ -29,7 +29,7 @@
         </button>
       </div>
 
-      <div style="display: flex; gap: 10px; align-items: center;">
+      <div class="att-nut" style="display: flex; gap: 10px; align-items: center;">
         <button class="btn-excel-export" @click="openExcelModal" style="font-size: 0.82rem; padding: 8px 14px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);">
           <i class="fa-solid fa-file-excel"></i> Xuất Excel (Tùy Chọn Ngày)
         </button>
@@ -62,7 +62,7 @@
 
     <!-- BẢNG CHẤM CÔNG HÀNG NGÀY -->
     <div class="admin-table-container">
-      <table class="admin-data-table">
+      <table class="admin-data-table diem-danh-the">
         <thead>
           <tr>
             <th style="width: 75px;">Mã NV</th>
@@ -89,10 +89,10 @@
             </td>
           </tr>
           <tr v-for="att in records" :key="att.id">
-            <td>
+            <td data-label="Mã NV">
               <span class="code-pill">{{ att.userCode || att.agent?.code || 'NV' }}</span>
             </td>
-            <td>
+            <td data-label="Nhân viên">
               <div style="display: flex; align-items: center; gap: 12px;">
                 <img :src="att.agent?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'" class="agent-avatar-circle" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border-gold);" alt="" />
                 <div>
@@ -101,38 +101,46 @@
                 </div>
               </div>
             </td>
-            <td>
+            <td data-label="Văn phòng">
               <span class="office-pill">{{ att.officeName || att.officeId || 'VP1' }}</span>
             </td>
-            <td style="text-align: center; font-family: monospace; font-size: 0.95rem;">
-              <span v-if="att.checkIn" style="color: #10b981; font-weight: 700;">{{ att.checkIn }}</span>
-              <span v-else style="color: var(--text-muted);">-</span>
+            <td data-label="Giờ vào" style="text-align: center; font-family: monospace; font-size: 0.95rem;">
+              <span>
+                <span v-if="att.checkIn" style="color: #10b981; font-weight: 700;">{{ att.checkIn }}</span>
+                <span v-else style="color: var(--text-muted);">-</span>
+                <span v-if="att.checkIn2" class="gio-chieu">Chiều {{ att.checkIn2 }}</span>
+              </span>
             </td>
-            <td style="text-align: center; font-family: monospace; font-size: 0.95rem;">
+            <td data-label="Giờ ra" style="text-align: center; font-family: monospace; font-size: 0.95rem;">
               <span v-if="att.checkOut" style="color: #60a5fa; font-weight: 700;">{{ att.checkOut }}</span>
               <span v-else style="color: var(--text-muted);">-</span>
             </td>
-            <td style="text-align: center;">
-              <span v-if="att.isLate" class="late-badge">
-                <i class="fa-solid fa-triangle-exclamation"></i> {{ att.lateMinutes }}p
+            <td data-label="Đi trễ" style="text-align: center;">
+              <span class="o-tre">
+                <span v-if="att.isLate" class="late-badge">
+                  <i class="fa-solid fa-triangle-exclamation"></i> {{ att.lateMinutes }}p
+                </span>
+                <span v-if="att.isLate2" class="late-badge">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Chiều {{ att.lateMinutes2 }}p
+                </span>
+                <span v-if="!att.isLate && !att.isLate2" style="color: #10b981; font-size: 0.8rem;">Đúng giờ</span>
               </span>
-              <span v-else style="color: #10b981; font-size: 0.8rem;">Đúng giờ</span>
             </td>
-            <td style="text-align: center;">
+            <td data-label="Trạng thái" style="text-align: center;">
               <span v-if="att.isTrip || att.status === 'trip'" class="status-chip purple">
                 <i class="fa-solid fa-plane"></i> Đi Công Tác
               </span>
-              <span v-else-if="att.isLate" class="status-chip orange">
+              <span v-else-if="att.isLate || att.isLate2" class="status-chip orange">
                 <i class="fa-solid fa-clock"></i> Đi Trễ
               </span>
               <span v-else class="status-chip green">
                 <i class="fa-solid fa-circle-check"></i> Có Mặt
               </span>
             </td>
-            <td>
+            <td data-label="Ghi chú">
               <span style="font-size: 0.78rem; color: var(--text-muted);">{{ att.tripReason || att.note || '-' }}</span>
             </td>
-            <td style="text-align: center;">
+            <td data-label="Thao tác" style="text-align: center;">
               <div style="display: flex; gap: 6px; justify-content: center;">
                 <button class="action-btn delete-btn" @click="deleteRecord(att)" title="Xóa bản ghi">
                   <i class="fa-solid fa-trash"></i>
@@ -189,6 +197,12 @@
             <div>
               <label>Giờ Ra (Check-out)</label>
               <input v-model="modalForm.checkOut" type="time" class="admin-input" />
+            </div>
+
+            <div>
+              <label>Giờ Vào Buổi Chiều</label>
+              <input v-model="modalForm.checkIn2" type="time" class="admin-input" />
+              <small style="color: var(--text-muted); font-size: 0.72rem;">Chỉ cho ban làm 2 buổi (vd Ban Chứng Khoán). Để trống nếu không có.</small>
             </div>
 
             <div class="form-col-full">
@@ -424,6 +438,7 @@ const modalForm = reactive({
   officeId: 'VP1',
   checkIn: '09:15',
   checkOut: '12:00',
+  checkIn2: '',
   isTrip: false,
   tripReason: '',
   note: '',
@@ -456,8 +471,8 @@ const loadEmployees = async () => {
 };
 
 const totalEmployees = computed(() => employees.value.length);
-const countPresent = computed(() => records.value.filter(r => !r.isTrip && !r.isLate && (r.status === 'present' || r.checkIn)).length);
-const countLate = computed(() => records.value.filter(r => r.isLate).length);
+const countPresent = computed(() => records.value.filter(r => !r.isTrip && !r.isLate && !r.isLate2 && (r.status === 'present' || r.checkIn)).length);
+const countLate = computed(() => records.value.filter(r => r.isLate || r.isLate2).length);
 const countTrip = computed(() => records.value.filter(r => r.isTrip || r.status === 'trip').length);
 
 const openQuickCheckinModal = () => {
@@ -466,6 +481,7 @@ const openQuickCheckinModal = () => {
   modalForm.officeId = 'VP1';
   modalForm.checkIn = '09:15';
   modalForm.checkOut = '12:00';
+  modalForm.checkIn2 = '';
   modalForm.isTrip = false;
   modalForm.tripReason = '';
   modalForm.note = '';
@@ -511,6 +527,94 @@ onMounted(() => {
 <style scoped>
 .attendance-container {
   padding: 10px 0;
+}
+
+.gio-chieu {
+  display: block;
+  color: #10b981;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.o-tre {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* ĐIỆN THOẠI: nút trên cùng xếp dọc, bảng chấm công hiện thành từng thẻ theo nhân viên */
+@media (max-width: 600px) {
+  .att-nut {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .att-nut button {
+    width: 100%;
+    justify-content: center;
+    white-space: normal !important;
+  }
+
+  .diem-danh-the {
+    min-width: 0 !important;
+  }
+
+  .diem-danh-the thead {
+    display: none;
+  }
+
+  .diem-danh-the,
+  .diem-danh-the tbody,
+  .diem-danh-the tr,
+  .diem-danh-the td {
+    display: block;
+    width: 100% !important;
+  }
+
+  .diem-danh-the tr {
+    border-bottom: 1px solid var(--adm-border, #e2e8f0);
+    padding: 8px 14px;
+  }
+
+  .diem-danh-the td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0 !important;
+    border: none !important;
+    text-align: right !important;
+  }
+
+  .diem-danh-the td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-family: "Plus Jakarta Sans", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    text-align: left;
+  }
+
+  .diem-danh-the td[colspan] {
+    justify-content: center;
+    text-align: center !important;
+  }
+
+  .diem-danh-the td[colspan]::before {
+    content: none;
+  }
+
+  .diem-danh-the .o-tre {
+    justify-content: flex-end;
+  }
+
+  .diem-danh-the .gio-chieu {
+    display: inline;
+    margin-left: 6px;
+  }
 }
 
 .btn-quick-today {

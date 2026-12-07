@@ -1,9 +1,10 @@
 import { prisma } from '../../../utils/prisma';
-import { requireAdminAuth } from '../../../utils/auth';
+import { requireStrictAdmin } from '../../../utils/auth';
 import { PUBLIC_AGENT_SELECT } from '../../../controllers/agent.controller';
 
 export default defineEventHandler(async (event) => {
-  requireAdminAuth(event);
+  // Chỉ tài khoản quyền Admin (trên giao diện, mục này chỉ Admin mở được).
+  await requireStrictAdmin(event);
 
   const id = getRouterParam(event, 'id');
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Thiếu ID nhân viên.' });

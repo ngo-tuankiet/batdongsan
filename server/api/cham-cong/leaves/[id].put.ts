@@ -1,6 +1,9 @@
 import { prisma } from '../../../utils/prisma';
+import { getAuthActor } from '../../../utils/auth';
 
 export default defineEventHandler(async (event) => {
+  // Phải đăng nhập (tài khoản bị khóa hoặc đã xóa cũng không dùng được).
+  await getAuthActor(event);
   const id = getRouterParam(event, 'id');
   if (!id) throw createError({ statusCode: 400, statusMessage: 'Thiếu ID đơn xin vắng.' });
 

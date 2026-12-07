@@ -42,16 +42,16 @@
           <button 
             type="button" 
             class="action-tile in-tile" 
-            :class="{ 'tile-done': todayRecord?.checkIn }"
+            :class="{ 'tile-done': todayRecord?.checkIn && !conChamChieu }"
             @click="handleCheckIn"
             :disabled="actionLoading"
           >
             <div class="tile-icon-box">
               <i class="fa-solid fa-arrow-right-to-bracket"></i>
             </div>
-            <div class="tile-title">Chấm công vào</div>
+            <div class="tile-title">{{ conChamChieu ? 'Chấm vào buổi chiều' : 'Chấm công vào' }}</div>
             <div class="tile-sub">
-              {{ todayRecord?.checkIn ? `Đã vào: ${todayRecord.checkIn}` : 'Vào ca làm việc' }}
+              {{ tileVaoSub }}
             </div>
           </button>
 
@@ -119,8 +119,8 @@
             <span v-if="todayRecord?.isTrip" class="status-pill purple">
               <i class="fa-solid fa-plane"></i> Đi công tác
             </span>
-            <span v-else-if="todayRecord?.isLate" class="status-pill orange">
-              <i class="fa-solid fa-clock"></i> Đi muộn ({{ todayRecord.lateMinutes }}p)
+            <span v-else-if="todayRecord?.isLate || todayRecord?.isLate2" class="status-pill orange">
+              <i class="fa-solid fa-clock"></i> Đi muộn ({{ phutTre(todayRecord) }}p)
             </span>
             <span v-else-if="todayRecord?.checkIn" class="status-pill green">
               <i class="fa-solid fa-check"></i> Đúng giờ
@@ -131,10 +131,15 @@
           </div>
 
           <!-- 2 Ô Giờ Vào - Giờ Ra Lớn -->
-          <div class="time-pills-row">
+          <div class="time-pills-row" :class="{ 'ba-o': coBuoiChieu }">
             <div class="time-pill in">
               <span class="tp-label">Giờ vào</span>
               <strong class="tp-value">{{ todayRecord?.checkIn || '--:--' }}</strong>
+            </div>
+            <!-- Ban làm 2 buổi: giờ vào buổi chiều -->
+            <div v-if="coBuoiChieu" class="time-pill in">
+              <span class="tp-label">Vào chiều</span>
+              <strong class="tp-value">{{ todayRecord?.checkIn2 || '--:--' }}</strong>
             </div>
             <div class="time-pill out">
               <span class="tp-label">Giờ ra</span>
@@ -157,8 +162,12 @@
             <div class="td-row">
               <span class="td-label">Giờ vào chuẩn:</span>
               <span class="td-value text-muted">
-                {{ standardStartTime }} (trễ tối đa {{ graceMinutes }} phút)
+                {{ gioChuanText }}
               </span>
+            </div>
+            <div class="td-row">
+              <span class="td-label">Tính công:</span>
+              <span class="td-value text-muted">Chỉ cần chấm công vào (quên chấm ra vẫn tính)</span>
             </div>
             <div class="td-row" v-if="todayRecord?.note || todayRecord?.tripReason">
               <span class="td-label">Ghi chú:</span>
@@ -228,13 +237,13 @@
             Công tác: <strong>{{ myMonthlyRecords.filter(r => r.isTrip).length }} ngày</strong>
           </div>
           <div class="stat-badge orange">
-            Đi trễ: <strong>{{ myMonthlyRecords.filter(r => r.isLate).length }} lần</strong>
+            Đi trễ: <strong>{{ myMonthlyRecords.reduce((n, r) => n + (r.isLate ? 1 : 0) + (r.isLate2 ? 1 : 0), 0) }} lần</strong>
           </div>
         </div>
       </div>
 
       <div class="admin-table-container">
-        <table class="admin-data-table">
+        <table class="admin-data-table lich-su-the">
           <thead>
             <tr>
               <th style="width: 120px;">Ngày</th>
@@ -259,30 +268,40 @@
               </td>
             </tr>
             <tr v-for="rec in myMonthlyRecords" :key="rec.id">
-              <td style="font-weight: 600; color: var(--gold-primary);">
+              <td data-label="Ngày" style="font-weight: 600; color: var(--gold-primary);">
                 {{ rec.date }}
               </td>
-              <td>
+              <td data-label="Văn phòng">
                 <span class="office-pill">{{ rec.officeName || rec.officeId || 'VP1' }}</span>
               </td>
-              <td style="text-align: center; font-family: monospace; font-weight: 700; color: #10b981;">
-                {{ rec.checkIn || '-' }}
+              <td data-label="Giờ vào" style="text-align: center; font-family: monospace; font-weight: 700; color: #10b981;">
+                <span>
+                  {{ rec.checkIn || '-' }}
+                  <span v-if="rec.checkIn2" class="gio-chieu">Chiều {{ rec.checkIn2 }}</span>
+                </span>
               </td>
-              <td style="text-align: center; font-family: monospace; font-weight: 700; color: #3b82f6;">
+              <td data-label="Giờ ra" style="text-align: center; font-family: monospace; font-weight: 700; color: #3b82f6;">
                 {{ rec.checkOut || '-' }}
               </td>
-              <td style="text-align: center;">
-                <span v-if="rec.isLate" class="late-badge">
-                  <i class="fa-solid fa-triangle-exclamation"></i> {{ rec.lateMinutes }}p
+              <td data-label="Đi trễ" style="text-align: center;">
+                <span class="o-tre">
+                  <span v-if="rec.isLate" class="late-badge">
+                    <i class="fa-solid fa-triangle-exclamation"></i> {{ rec.lateMinutes }}p
+                  </span>
+                  <span v-if="rec.isLate2" class="late-badge">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Chiều {{ rec.lateMinutes2 }}p
+                  </span>
+                  <template v-if="!rec.isLate && !rec.isLate2">
+                    <span v-if="rec.checkIn" style="color: #10b981; font-size: 0.8rem;">Đúng giờ</span>
+                    <span v-else style="color: var(--text-muted);">-</span>
+                  </template>
                 </span>
-                <span v-else-if="rec.checkIn" style="color: #10b981; font-size: 0.8rem;">Đúng giờ</span>
-                <span v-else style="color: var(--text-muted);">-</span>
               </td>
-              <td style="text-align: center;">
+              <td data-label="Trạng thái" style="text-align: center;">
                 <span v-if="rec.isTrip" class="status-chip purple">
                   <i class="fa-solid fa-plane"></i> Đi Công Tác
                 </span>
-                <span v-else-if="rec.isLate" class="status-chip orange">
+                <span v-else-if="rec.isLate || rec.isLate2" class="status-chip orange">
                   <i class="fa-solid fa-clock"></i> Đi Trễ
                 </span>
                 <span v-else-if="rec.checkIn" class="status-chip green">
@@ -290,7 +309,7 @@
                 </span>
                 <span v-else class="status-chip gray">Vắng</span>
               </td>
-              <td style="color: var(--text-muted); font-size: 0.82rem;">
+              <td data-label="Ghi chú" style="color: var(--text-muted); font-size: 0.82rem;">
                 {{ rec.tripReason || rec.note || '-' }}
               </td>
             </tr>
@@ -348,6 +367,11 @@
             <div class="form-col-full">
               <label>Giờ bắt đầu công tác</label>
               <input v-model="tripForm.checkIn" type="time" class="admin-input" />
+              <!-- Sáng đã chấm công ở công ty, chiều đi công tác: giữ nguyên giờ vào -->
+              <div v-if="daVaoTruocCongTac" class="trip-note-callout">
+                <i class="fa-solid fa-circle-info" style="color: #10b981;"></i>
+                <span>Bạn đã chấm công vào lúc <strong>{{ todayRecord?.checkIn }}</strong>. Giờ vào này được giữ nguyên, giờ đi công tác ghi thêm vào phần lý do.</span>
+              </div>
               <div class="trip-note-callout">
                 <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
                 <span>Điểm danh công tác hôm nay sẽ tự động cộng phụ cấp công tác <strong>{{ formatVND(rates.tripAllowance) }}</strong> vào phiếu lương.</span>
@@ -474,6 +498,40 @@ const graceMinutes = ref(15);
 const actionLoading = ref(false);
 const todayRecord = ref<any>(null);
 
+// Ca làm của tôi (lấy theo phòng ban). Ban làm 2 buổi, ví dụ Ban Chứng Khoán sáng 09:30 và chiều 14:00, thì có 2 ca.
+const myShifts = ref<any[]>([]);
+const coHaiBuoi = computed(() => myShifts.value.length > 1);
+const coBuoiChieu = computed(() => coHaiBuoi.value || !!todayRecord.value?.checkIn2);
+
+const gioChuanText = computed(() => {
+  const list = myShifts.value;
+  if (!list.length) return `${standardStartTime.value} (trễ tối đa ${graceMinutes.value} phút)`;
+  const nhan = (ca: any, i: number) => (list.length === 2 ? (i === 0 ? 'Sáng ' : 'Chiều ') : list.length > 2 ? `${ca.name} ` : '');
+  const cungPhut = list.every((ca: any) => ca.lateGraceMinutes === list[0].lateGraceMinutes);
+  if (cungPhut) return `${list.map((ca: any, i: number) => nhan(ca, i) + ca.workStart).join(' · ')} (trễ tối đa ${list[0].lateGraceMinutes} phút)`;
+  return list.map((ca: any, i: number) => `${nhan(ca, i)}${ca.workStart} (trễ tối đa ${ca.lateGraceMinutes} phút)`).join(' · ');
+});
+
+const phutTre = (r: any) => (r?.isLate ? r.lateMinutes || 0 : 0) + (r?.isLate2 ? r.lateMinutes2 || 0 : 0);
+
+// Còn chấm được buổi chiều: ban làm 2 buổi, sáng đã chấm ở ca đầu, chưa chấm chiều, không phải ngày công tác
+const conChamChieu = computed(() => {
+  const r = todayRecord.value;
+  const list = myShifts.value;
+  return coHaiBuoi.value && !!r?.checkIn && !r.checkIn2 && !r.isTrip && r.shiftName !== list[list.length - 1]?.name;
+});
+
+const tileVaoSub = computed(() => {
+  const r = todayRecord.value;
+  if (!r?.checkIn) return 'Vào ca làm việc';
+  if (r.checkIn2) return `Sáng ${r.checkIn} · Chiều ${r.checkIn2}`;
+  if (conChamChieu.value) return `Sáng đã vào ${r.checkIn}`;
+  return `Đã vào: ${r.checkIn}`;
+});
+
+// Đã chấm công vào (chưa báo công tác) thì báo công tác không đổi giờ vào
+const daVaoTruocCongTac = computed(() => !!todayRecord.value?.checkIn && !todayRecord.value?.isTrip);
+
 // Lịch sử tháng
 const historyLoading = ref(false);
 const myMonthlyRecords = ref<any[]>([]);
@@ -548,12 +606,14 @@ const loadMonthlyHistory = async () => {
 const loadSettings = async () => {
   try {
     const res: any = await $fetch('/api/cham-cong/salary-settings');
-    if (res?.setting) {
-      rates.value.salaryPerDay = res.setting.salaryPerDay || 50000;
-      rates.value.allowancePerDay = res.setting.allowancePerDay || 0;
-      rates.value.tripAllowance = res.setting.tripAllowance || 50000;
-      standardStartTime.value = res.setting.workStart || '09:30';
-      graceMinutes.value = res.setting.lateGraceMinutes ?? 15;
+    // API trả thẳng bản cài đặt (không bọc trong "setting")
+    const setting = res?.setting || (res?.id ? res : null);
+    if (setting) {
+      rates.value.salaryPerDay = setting.salaryPerDay || 50000;
+      rates.value.allowancePerDay = setting.allowancePerDay || 0;
+      rates.value.tripAllowance = setting.tripAllowance || 50000;
+      standardStartTime.value = setting.workStart || '09:30';
+      graceMinutes.value = setting.lateGraceMinutes ?? 15;
     }
     if (Array.isArray(res?.offices) && res.offices.length > 0) {
       officeOptions.value = res.offices;
@@ -563,10 +623,29 @@ const loadSettings = async () => {
   }
 };
 
+// Tải ca làm của tôi (giờ vào chuẩn theo phòng ban)
+const loadMyShifts = async () => {
+  try {
+    const userId = props.currentUser?.id;
+    if (!userId) return;
+    const res: any = await $fetch(`/api/cham-cong/ca-cua-toi?userId=${encodeURIComponent(userId)}`);
+    myShifts.value = Array.isArray(res?.shifts) ? res.shifts : [];
+  } catch (err) {
+    console.error('Lỗi tải ca làm:', err);
+  }
+};
+
 // Chấm công vào
 const handleCheckIn = async () => {
   if (!props.currentUser?.id) {
     showToast('Vui lòng đăng nhập để thực hiện chấm công.');
+    return;
+  }
+
+  // Đã chấm rồi thì không ghi đè giờ vào (trừ lần chấm buổi chiều của ban làm 2 buổi)
+  const r = todayRecord.value;
+  if (r?.checkIn && !conChamChieu.value) {
+    showToast(`Hôm nay bạn đã chấm công vào lúc ${r.checkIn2 ? `${r.checkIn} và ${r.checkIn2}` : r.checkIn} rồi.`);
     return;
   }
 
@@ -580,6 +659,7 @@ const handleCheckIn = async () => {
         userId: props.currentUser.id,
         date: todayDateIso.value,
         checkIn: timeNow,
+        action: 'vao',
         officeId: selectedOfficeId.value,
         officeName: activeOfficeName.value,
       },
@@ -587,7 +667,16 @@ const handleCheckIn = async () => {
 
     todayRecord.value = res.record || res;
     const rec = res.record || res;
-    if (rec.isLate) {
+    if (res.daCham) {
+      // Ban làm 2 buổi bấm lại trong buổi sáng: nhắc chiều bấm lần nữa
+      showToast(conChamChieu.value
+        ? `Buổi sáng bạn đã chấm lúc ${rec.checkIn} rồi. Chiều nhớ bấm lại nút này để chấm vào buổi chiều.`
+        : res.message);
+    } else if (res.buoiChieu) {
+      showToast(rec.isLate2
+        ? `Chấm công vào buổi chiều lúc ${timeNow}! (Ghi nhận đi muộn ${rec.lateMinutes2} phút)`
+        : `Chấm công vào buổi chiều lúc ${timeNow}! Chúc bạn buổi chiều hiệu quả.`);
+    } else if (rec.isLate) {
       showToast(`Chấm công vào thành công lúc ${timeNow}! (Ghi nhận đi muộn ${rec.lateMinutes} phút)`);
     } else {
       showToast(`Chấm công vào thành công lúc ${timeNow}! Chúc bạn ngày làm việc hiệu quả.`);
@@ -633,13 +722,20 @@ const handleCheckOut = async () => {
 // Mở modal công tác
 const openTripModal = () => {
   tripForm.reason = todayRecord.value?.tripReason || '';
-  tripForm.checkIn = todayRecord.value?.checkIn || new Date().toTimeString().slice(0, 5);
+  // Sáng đã chấm công ở công ty thì giờ mặc định là giờ đi công tác (bây giờ)
+  tripForm.checkIn = daVaoTruocCongTac.value
+    ? new Date().toTimeString().slice(0, 5)
+    : todayRecord.value?.checkIn || new Date().toTimeString().slice(0, 5);
   showTripModal.value = true;
 };
 
 // Gửi báo công tác
 const submitTripRecord = async () => {
   if (!props.currentUser?.id) return;
+
+  // Sáng đã chấm công vào thì giữ nguyên giờ vào, giờ đi công tác ghi kèm lý do
+  const giuGioVao = daVaoTruocCongTac.value;
+  const gioDi = tripForm.checkIn || new Date().toTimeString().slice(0, 5);
 
   actionLoading.value = true;
   try {
@@ -648,9 +744,9 @@ const submitTripRecord = async () => {
       body: {
         userId: props.currentUser.id,
         date: todayDateIso.value,
-        checkIn: tripForm.checkIn || new Date().toTimeString().slice(0, 5),
+        checkIn: giuGioVao ? todayRecord.value.checkIn : gioDi,
         isTrip: true,
-        tripReason: tripForm.reason,
+        tripReason: giuGioVao ? `${tripForm.reason} (đi lúc ${gioDi})` : tripForm.reason,
         status: 'trip',
         officeId: selectedOfficeId.value,
         officeName: activeOfficeName.value,
@@ -682,6 +778,7 @@ watch(() => props.currentUser?.id, (newId) => {
     }
     loadTodayRecord();
     loadMonthlyHistory();
+    loadMyShifts();
   }
 });
 
@@ -691,6 +788,7 @@ onMounted(() => {
   }, 1000);
 
   loadSettings();
+  loadMyShifts();
   loadTodayRecord();
   loadMonthlyHistory();
 });
@@ -1009,6 +1107,96 @@ onUnmounted(() => {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin-bottom: 18px;
+}
+
+/* Ban làm 2 buổi: thêm ô "Vào chiều" */
+.time-pills-row.ba-o {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.gio-chieu {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.o-tre {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* ĐIỆN THOẠI: lịch sử chấm công hiện thành từng thẻ theo ngày (không phải kéo ngang bảng) */
+@media (max-width: 600px) {
+  .lich-su-the {
+    min-width: 0 !important;
+  }
+
+  .lich-su-the thead {
+    display: none;
+  }
+
+  .lich-su-the,
+  .lich-su-the tbody,
+  .lich-su-the tr,
+  .lich-su-the td {
+    display: block;
+    width: 100%;
+  }
+
+  .lich-su-the tr {
+    border: 1px solid var(--adm-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 6px 12px;
+    margin: 0 0 10px;
+  }
+
+  .lich-su-the td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0 !important;
+    border: none !important;
+    text-align: right !important;
+  }
+
+  .lich-su-the td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-family: "Plus Jakarta Sans", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    text-align: left;
+  }
+
+  .lich-su-the td[colspan] {
+    justify-content: center;
+    text-align: center !important;
+  }
+
+  .lich-su-the td[colspan]::before {
+    content: none;
+  }
+
+  .lich-su-the .o-tre {
+    justify-content: flex-end;
+  }
+
+  .lich-su-the .gio-chieu {
+    display: inline;
+    margin: 0 0 0 6px;
+  }
+
+  /* Nút "Xác Nhận Đi Công Tác" cho xuống dòng, không tràn khỏi nút */
+  .trip-modal-card .modal-actions-footer button {
+    white-space: normal !important;
+    line-height: 1.25 !important;
+    text-align: center;
+  }
 }
 
 .time-pill {
